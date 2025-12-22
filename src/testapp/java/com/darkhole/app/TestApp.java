@@ -9,7 +9,7 @@ public class TestApp {
         int len = app.getLength("Hello");
         System.out.println("Final result: " + len);
 
-        System.out.println("Final result: " + app.foo(List.of("1", "2", "3")));
+        System.out.println("Final result: " + app.foo(new List[] {List.of("1", "2", "3")}));
     }
 
     public String hello(String name) {
@@ -20,7 +20,7 @@ public class TestApp {
         return s.length();
     }
 
-    public String foo(List<String> l) {
-        return l.getFirst();
+    public String foo(List<String>[] l) {
+        return l[0].getFirst();
     } 
 }
