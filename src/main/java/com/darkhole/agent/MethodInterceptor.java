@@ -2,6 +2,7 @@ package com.darkhole.agent;
 
 import net.bytebuddy.implementation.bind.annotation.*;
 
+import java.lang.reflect.InaccessibleObjectException;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -28,7 +29,11 @@ public class MethodInterceptor {
             return "\"" + o.toString() + "\"";
         }
 
-        return ReflectionToStringBuilder.toString(o, RecursiveToStringStyle.JSON_STYLE);
+        try {
+            return ReflectionToStringBuilder.toString(o, RecursiveToStringStyle.JSON_STYLE);
+        } catch(InaccessibleObjectException e) {
+            return o.toString();
+        }
     }
 
     @RuntimeType
