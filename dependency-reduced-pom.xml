@@ -84,6 +84,7 @@
               <artifactSet>
                 <includes>
                   <include>net.bytebuddy:byte-buddy</include>
+                  <include>org.apache.commons:commons-lang3</include>
                 </includes>
               </artifactSet>
               <outputFile>${project.build.directory}/${project.artifactId}-${project.version}-agent-shaded.jar</outputFile>

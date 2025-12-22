@@ -8,8 +8,28 @@ import java.util.Arrays;
 import java.util.concurrent.Callable;
 import java.util.stream.Collectors;
 
+import org.apache.commons.lang3.ClassUtils;
+import org.apache.commons.lang3.builder.RecursiveToStringStyle;
+import org.apache.commons.lang3.builder.ReflectionToStringBuilder;
+
 public class MethodInterceptor {
     private static final ThreadLocal<CallNode> currentCallNode = new ThreadLocal<>();
+
+    private static String toDebugString(Object o) {
+        if (o == null) {
+            return "null";
+        }
+
+        if (ClassUtils.isPrimitiveWrapper(o.getClass())) {
+            return o.toString();
+        }
+
+        if (String.class.equals(o.getClass())) {
+            return "\"" + o.toString() + "\"";
+        }
+
+        return ReflectionToStringBuilder.toString(o, RecursiveToStringStyle.JSON_STYLE);
+    }
 
     @RuntimeType
     public static Object intercept(
@@ -31,11 +51,12 @@ public class MethodInterceptor {
         cn.className = method.getDeclaringClass().getName();
         cn.methodName = method.getName();
         cn.arguments = Arrays.stream(args)
-                .map(Object::toString)
+                .map(MethodInterceptor::toDebugString)
                 .collect(Collectors.toList());
+
         if (caller != null) {
             cn.callSiteKey = caller.getFileName() + ":" + caller.getLineNumber();
-        } else { 
+        } else {
             cn.callSiteKey = "";
         }
         cn.threadName = Thread.currentThread().getName();
@@ -50,12 +71,13 @@ public class MethodInterceptor {
             cn.startTick = System.nanoTime();
             Object result = callable.call();
             if (result != null) {
-                cn.result = result.toString();
+                System.out.println(result.getClass().getName());
+                cn.result = toDebugString(result);
             } else {
                 cn.result = "null";
             }
             return result;
-        } catch(Error e) {
+        } catch (Error e) {
             cn.hasThrownException = true;
             throw e;
         } finally {
