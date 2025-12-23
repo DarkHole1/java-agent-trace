@@ -2,9 +2,7 @@ package com.darkhole.agent;
 
 import net.bytebuddy.implementation.bind.annotation.*;
 
-import java.lang.reflect.AccessibleObject;
 import java.lang.reflect.Field;
-import java.lang.reflect.InaccessibleObjectException;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -63,12 +61,6 @@ public class MethodInterceptor {
         };
 
         return builder.toString();
-        // return ReflectionToStringBuilder.toString(o,
-        // RecursiveToStringStyle.JSON_STYLE);
-        // try {
-        // } catch(InaccessibleObjectException e) {
-        // return o.toString();
-        // }
     }
 
     @RuntimeType
@@ -111,7 +103,6 @@ public class MethodInterceptor {
             cn.startTick = System.nanoTime();
             Object result = callable.call();
             if (result != null) {
-                System.out.println(result.getClass().getName());
                 cn.result = toDebugString(result);
             } else {
                 cn.result = "null";
