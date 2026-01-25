@@ -6,19 +6,130 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.ArraySorter;
 import org.apache.commons.lang3.ClassUtils;
+import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.builder.RecursiveToStringStyle;
 import org.apache.commons.lang3.builder.ReflectionToStringBuilder;
 import org.apache.commons.lang3.builder.ToStringSummary;
 
 public class MethodInterceptor {
     private static final ThreadLocal<CallNode> currentCallNode = new ThreadLocal<>();
+
+    private static class MyToStringStyle extends RecursiveToStringStyle {
+        private int depth = 1;
+        final static int MAX_DEPTH = 3;
+
+        @Override
+        protected void appendInternal(final StringBuffer buffer, final String fieldName, final Object value,
+                final boolean detail) {
+            if (getRegistry().containsKey(value)
+                    && !(value instanceof Number || value instanceof Boolean || value instanceof Character)) {
+                appendCyclicObject(buffer, fieldName, value);
+                return;
+            }
+            if (value != null) {
+                getRegistry().put(value, null);
+            }
+            try {
+                if (value instanceof Collection<?>) {
+                    if (detail && depth < MAX_DEPTH) {
+                        appendDetail(buffer, fieldName, (Collection<?>) value);
+                    } else {
+                        appendSummarySize(buffer, fieldName, ((Collection<?>) value).size());
+                    }
+                } else if (value instanceof Map<?, ?>) {
+                    if (detail && depth < MAX_DEPTH) {
+                        appendDetail(buffer, fieldName, (Map<?, ?>) value);
+                    } else {
+                        appendSummarySize(buffer, fieldName, ((Map<?, ?>) value).size());
+                    }
+                } else if (value instanceof long[]) {
+                    if (detail && depth < MAX_DEPTH) {
+                        appendDetail(buffer, fieldName, (long[]) value);
+                    } else {
+                        appendSummary(buffer, fieldName, (long[]) value);
+                    }
+                } else if (value instanceof int[]) {
+                    if (detail && depth < MAX_DEPTH) {
+                        appendDetail(buffer, fieldName, (int[]) value);
+                    } else {
+                        appendSummary(buffer, fieldName, (int[]) value);
+                    }
+                } else if (value instanceof short[]) {
+                    if (detail && depth < MAX_DEPTH) {
+                        appendDetail(buffer, fieldName, (short[]) value);
+                    } else {
+                        appendSummary(buffer, fieldName, (short[]) value);
+                    }
+                } else if (value instanceof byte[]) {
+                    if (detail && depth < MAX_DEPTH) {
+                        appendDetail(buffer, fieldName, (byte[]) value);
+                    } else {
+                        appendSummary(buffer, fieldName, (byte[]) value);
+                    }
+                } else if (value instanceof char[]) {
+                    if (detail && depth < MAX_DEPTH) {
+                        appendDetail(buffer, fieldName, (char[]) value);
+                    } else {
+                        appendSummary(buffer, fieldName, (char[]) value);
+                    }
+                } else if (value instanceof double[]) {
+                    if (detail && depth < MAX_DEPTH) {
+                        appendDetail(buffer, fieldName, (double[]) value);
+                    } else {
+                        appendSummary(buffer, fieldName, (double[]) value);
+                    }
+                } else if (value instanceof float[]) {
+                    if (detail && depth < MAX_DEPTH) {
+                        appendDetail(buffer, fieldName, (float[]) value);
+                    } else {
+                        appendSummary(buffer, fieldName, (float[]) value);
+                    }
+                } else if (value instanceof boolean[]) {
+                    if (detail && depth < MAX_DEPTH) {
+                        appendDetail(buffer, fieldName, (boolean[]) value);
+                    } else {
+                        appendSummary(buffer, fieldName, (boolean[]) value);
+                    }
+                } else if (ObjectUtils.isArray(value)) {
+                    if (detail && depth < MAX_DEPTH) {
+                        appendDetail(buffer, fieldName, (Object[]) value);
+                    } else {
+                        appendSummary(buffer, fieldName, (Object[]) value);
+                    }
+                } else if (detail && depth < MAX_DEPTH) {
+                    appendDetail(buffer, fieldName, value);
+                } else {
+                    appendSummary(buffer, fieldName, value);
+                }
+            } finally {
+                if (value != null) {
+                    getRegistry().remove(value);
+                }
+            }
+        }
+
+        @Override
+        public void appendDetail(final StringBuffer buffer, final String fieldName, final Object value) {
+            if (!ClassUtils.isPrimitiveWrapper(value.getClass()) &&
+                    !String.class.equals(value.getClass()) &&
+                    accept(value.getClass())) {
+                this.depth++;
+                buffer.append(ReflectionToStringBuilder.toString(value, this));
+                this.depth--;
+            } else {
+                super.appendDetail(buffer, fieldName, value);
+            }
+        }
+    }
 
     private static String toDebugString(Object o) {
         if (o == null) {
@@ -38,7 +149,7 @@ public class MethodInterceptor {
                     + "]";
         }
 
-        var builder = new ReflectionToStringBuilder(o, RecursiveToStringStyle.JSON_STYLE) {
+        var builder = new ReflectionToStringBuilder(o, new MyToStringStyle()) {
             @Override
             protected void appendFieldsIn(final Class<?> clazz) {
                 if (clazz.isArray()) {

@@ -7,8 +7,6 @@ import java.lang.instrument.Instrumentation;
 
 public class MethodTracerAgent {
     public static void premain(String args, Instrumentation inst) {
-        System.out.println("Agent loaded!");
-
         new AgentBuilder.Default()
             .type(ElementMatchers.nameStartsWith("com.darkhole.app"))
             .transform((builder, type, classLoader, module, protection) ->
