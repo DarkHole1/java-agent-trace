@@ -5,10 +5,18 @@ import java.util.List;
 public class TestApp {
     public String bar = "bazz";
 
-    public static void main(String[] args) {
-        new Thread(() -> {
+    static class Foo {
+        Foo() {
             System.out.println("Hello");
-        }).start();
-        System.out.println("World");
+            bar();
+        }
+
+        void bar () {
+            System.out.println("World");
+        }
+    }
+
+    public static void main(String[] args) {
+        Foo foo = new Foo();
     }
 }

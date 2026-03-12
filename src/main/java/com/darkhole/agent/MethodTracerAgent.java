@@ -51,15 +51,7 @@ public class MethodTracerAgent {
                                 .on(ElementMatchers.named("run"))))
                 .installOn(inst);
 
-        // AgentBuilder.RedefinitionStrategy redefinitionStrategy = 
-        // AgentBuilder.RedefinitionStrategy.RETRANSFORMATION
-        //     .with(AgentBuilder.RedefinitionStrategy.DiscoveryStrategy.Reiterating.INSTANCE);
-
         new AgentBuilder.Default()
-                // .with(AgentBuilder.InitializationStrategy.NoOp.INSTANCE)
-                // .with(TypeStrategy.Default.REDEFINE)
-                // .with(RedefinitionStrategy.RETRANSFORMATION)
-                // .with(DiscoveryStrategy.Reiterating.INSTANCE)
                 .with(new AgentBuilder.Listener.Adapter() {
                     @Override
                     public void onDiscovery(String typeName, ClassLoader classLoader,
@@ -90,11 +82,16 @@ public class MethodTracerAgent {
                         // System.err.println("[AGENT] • Complete: " + typeName);
                     }
                 })
-                .type(ElementMatchers.nameStartsWith("com.darkhole.app"))
+                .type(ElementMatchers.nameStartsWith("com.example.mathutils"))
+                // .type(ElementMatchers.nameStartsWith("com.darkhole.app"))
                 .transform((builder, type, classLoader, module, protection) -> builder
                         .method(ElementMatchers.any())
                         .intercept(net.bytebuddy.implementation.MethodDelegation
                                 .to(MethodInterceptor.class)))
+                // .transform((builder, type, classLoader, module, protection) -> builder
+                //         .visit(Advice.to(MethodAdvice.class)
+                //         .on(ElementMatchers.any()))
+                // )
                 .installOn(inst);
     }
 }

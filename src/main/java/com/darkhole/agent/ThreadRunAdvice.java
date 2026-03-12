@@ -12,6 +12,11 @@ public class ThreadRunAdvice {
     @Advice.OnMethodExit(onThrowable=Throwable.class)
     public static void onExit() {
         System.err.println("[AGENT] >>> Thread.run() exited");
-        // MethodInterceptor.shutdown();
+        try {
+            MethodInterceptor.shutdown();
+        } catch(Throwable e) {
+            System.err.println("[AGENT] Error handling shutdown");
+        }
+        // MethodAdvice.shutdown();
     }
 }
