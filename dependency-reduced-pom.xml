@@ -17,8 +17,8 @@
               <goal>compile</goal>
             </goals>
             <configuration>
-              <source>25</source>
-              <target>25</target>
+              <source>21</source>
+              <target>21</target>
               <compileSourceRoots>
                 <compileSourceRoot>${project.basedir}/src/testapp/java</compileSourceRoot>
               </compileSourceRoots>
@@ -27,8 +27,8 @@
           </execution>
         </executions>
         <configuration>
-          <source>25</source>
-          <target>25</target>
+          <source>21</source>
+          <target>21</target>
         </configuration>
       </plugin>
       <plugin>
@@ -107,14 +107,14 @@
     <dependency>
       <groupId>net.bytebuddy</groupId>
       <artifactId>byte-buddy-agent</artifactId>
-      <version>1.18.2</version>
+      <version>1.18.5</version>
       <scope>provided</scope>
     </dependency>
   </dependencies>
   <properties>
-    <bytebuddy.version>1.18.2</bytebuddy.version>
+    <bytebuddy.version>1.18.5</bytebuddy.version>
+    <maven.compiler.target>21</maven.compiler.target>
+    <maven.compiler.source>21</maven.compiler.source>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <maven.compiler.target>25</maven.compiler.target>
-    <maven.compiler.source>25</maven.compiler.source>
   </properties>
 </project>

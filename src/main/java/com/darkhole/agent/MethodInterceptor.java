@@ -22,6 +22,7 @@ import org.apache.commons.lang3.builder.ToStringSummary;
 
 public class MethodInterceptor {
     private static final ThreadLocal<CallNode> currentCallNode = new ThreadLocal<>();
+    private static final java.util.Map<String, CallNode> rootCallNodes = new java.util.concurrent.ConcurrentHashMap<>();
 
     private static class MyToStringStyle extends RecursiveToStringStyle {
         private int depth = 1;
@@ -179,7 +180,7 @@ public class MethodInterceptor {
             @Origin Method method,
             @AllArguments Object[] args,
             @SuperCall Callable<Object> callable) throws Exception {
-
+        System.out.println("[AGENT] Intercepted method " + method.getDeclaringClass().getName() + ":" + method.getName());
         CallNode prevCallNode = currentCallNode.get();
 
         StackWalker.StackFrame caller = StackWalker
@@ -207,6 +208,7 @@ public class MethodInterceptor {
         cn.resultType = method.getReturnType().toString();
 
         cn.children = new ArrayList<>();
+        cn.parent = prevCallNode;
 
         currentCallNode.set(cn);
 
@@ -219,19 +221,70 @@ public class MethodInterceptor {
                 cn.result = "null";
             }
             return result;
-        } catch (Error e) {
+        } catch (Throwable e) {
             cn.hasThrownException = true;
             throw e;
         } finally {
             cn.endTick = System.nanoTime();
 
-            if (prevCallNode != null) {
-                prevCallNode.children.add(cn);
-                currentCallNode.set(prevCallNode);
+            if (cn.parent != null) {
+                cn.parent.children.add(cn);
+                currentCallNode.set(cn.parent);
             } else {
+                // Store root call node in static map for shutdown hook access
+                rootCallNodes.put(Thread.currentThread().getName(), cn);
                 currentCallNode.remove();
                 System.out.println(cn);
             }
+        }
+    }
+
+    public static void shutdown() {
+        System.out.println("[AGENT] Exiting");
+        CallNode current = currentCallNode.get();
+        
+        // If thread-local storage is available, use it (normal thread exit)
+        if (current != null) {
+            if (current.endTick == 0) {
+                current.endTick = System.nanoTime();
+            }
+            
+            // Traverse up through all parents and add them to the child list
+            CallNode parent = current.parent;
+            while (parent != null) {
+                if (parent.endTick == 0) {
+                    parent.endTick = System.nanoTime();
+                }
+                // Add current node to parent's children if not already present
+                if (!parent.children.contains(current)) {
+                    parent.children.add(current);
+                }
+                current = parent;
+                parent = current.parent;
+            }
+            
+            // Print the root node (the one with parent == null)
+            System.out.println(current);
+            currentCallNode.remove();
+        } else {
+            // If thread-local storage is not available, try to get from static map (System.exit scenario)
+            String threadName = Thread.currentThread().getName();
+            CallNode root = rootCallNodes.get(threadName);
+            if (root != null) {
+                // Update end times for all nodes in the tree
+                updateEndTimes(root);
+                System.out.println(root);
+                rootCallNodes.remove(threadName);
+            }
+        }
+    }
+    
+    private static void updateEndTimes(CallNode node) {
+        if (node.endTick == 0) {
+            node.endTick = System.nanoTime();
+        }
+        for (CallNode child : node.children) {
+            updateEndTimes(child);
         }
     }
 }

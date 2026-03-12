@@ -15,6 +15,7 @@ public class CallNode {
     String resultType;
     String result;
     List<CallNode> children;
+    CallNode parent;
 
     private void buildString(StringBuilder sb, int level) {
         String padding = "  ".repeat(level);
