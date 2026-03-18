@@ -21,15 +21,15 @@ public class MethodTracerAgent {
                             JavaModule module,
                             boolean loaded,
                             DynamicType dynamicType) {
-                        System.err.println(
-                                "[AGENT] ✓ Transformed: " + typeDescription.getName());
+                        // System.err.println(
+                        //         "[AGENT] ✓ Transformed: " + typeDescription.getName());
                     }
 
                     @Override
                     public void onError(String typeName, ClassLoader classLoader,
                             JavaModule module, boolean loaded, Throwable throwable) {
-                        System.err.println("[AGENT] ✗ Failed: " + typeName);
-                        throwable.printStackTrace();
+                        // System.err.println("[AGENT] ✗ Failed: " + typeName);
+                        // throwable.printStackTrace();
                     }
                 });
 
@@ -66,14 +66,14 @@ public class MethodTracerAgent {
                             JavaModule module,
                             boolean loaded,
                             DynamicType dynamicType) {
-                        System.err.println("[AGENT] ✓ Transformed: " + typeDescription.getName());
+                        // System.err.println("[AGENT] ✓ Transformed: " + typeDescription.getName());
                     }
 
                     @Override
                     public void onError(String typeName, ClassLoader classLoader,
                             JavaModule module, boolean loaded, Throwable throwable) {
-                        System.err.println("[AGENT] ✗ Failed: " + typeName);
-                        throwable.printStackTrace();
+                        // System.err.println("[AGENT] ✗ Failed: " + typeName);
+                        // throwable.printStackTrace();
                     }
 
                     @Override

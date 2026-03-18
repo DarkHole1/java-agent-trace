@@ -180,7 +180,7 @@ public class MethodInterceptor {
             @Origin Method method,
             @AllArguments Object[] args,
             @SuperCall Callable<Object> callable) throws Exception {
-        System.out.println("[AGENT] Intercepted method " + method.getDeclaringClass().getName() + ":" + method.getName());
+        // System.out.println("[AGENT] Intercepted method " + method.getDeclaringClass().getName() + ":" + method.getName());
         CallNode prevCallNode = currentCallNode.get();
 
         StackWalker.StackFrame caller = StackWalker
@@ -240,7 +240,7 @@ public class MethodInterceptor {
     }
 
     public static void shutdown() {
-        System.out.println("[AGENT] Exiting");
+        // System.out.println("[AGENT] Exiting");
         CallNode current = currentCallNode.get();
         
         // If thread-local storage is available, use it (normal thread exit)

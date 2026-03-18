@@ -183,7 +183,7 @@ public class MethodAdvice {
             @Advice.Local("callNode") CallNode callNode,
             @Advice.Local("prevCallNode") CallNode prevCallNode) {
 
-        System.out.println("[AGENT] Intercepted method " + method.getDeclaringClass().getName() + ":" + method.getName());
+        // System.out.println("[AGENT] Intercepted method " + method.getDeclaringClass().getName() + ":" + method.getName());
         prevCallNode = currentCallNode.get();
 
         StackWalker.StackFrame caller = StackWalker
@@ -259,7 +259,7 @@ public class MethodAdvice {
     }
 
     public static void shutdown() {
-        System.out.println("[AGENT] Exiting");
+        // System.out.println("[AGENT] Exiting");
         CallNode current = currentCallNode.get();
 
         // If thread-local storage is available, use it (normal thread exit)

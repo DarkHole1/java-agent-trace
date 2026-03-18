@@ -1,0 +1,5 @@
+[AGENT] ✓ Transformed: java.lang.Runtime
+[AGENT] ✓ Transformed: java.lang.Thread
+[AGENT] >>> Thread.run()
+[AGENT] >>> Thread.run() exited
+[AGENT] >>> Thread.run()
