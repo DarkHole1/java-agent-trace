@@ -34,6 +34,11 @@
             <artifactId>commons-lang3</artifactId>
             <version>3.20.0</version>
         </dependency>
+        <dependency>
+            <groupId>com.google.code.gson</groupId>
+            <artifactId>gson</artifactId>
+            <version>2.10.1</version>
+        </dependency>
     </dependencies>
 
     <build>
@@ -123,6 +128,7 @@
                                 <includes>
                                     <include>net.bytebuddy:byte-buddy</include>
                                     <include>org.apache.commons:commons-lang3</include>
+                                    <include>com.google.code.gson:gson</include>
                                 </includes>
                             </artifactSet>
                             <outputFile>${project.build.directory}/${project.artifactId}-${project.version}-agent-shaded.jar</outputFile>

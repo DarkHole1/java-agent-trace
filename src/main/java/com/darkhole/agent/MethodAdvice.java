@@ -21,6 +21,8 @@ import org.apache.commons.lang3.builder.RecursiveToStringStyle;
 import org.apache.commons.lang3.builder.ReflectionToStringBuilder;
 import org.apache.commons.lang3.builder.ToStringSummary;
 
+import com.darkhole.agent.JsonFileWriter;
+
 public class MethodAdvice {
     private static final ThreadLocal<CallNode> currentCallNode = new ThreadLocal<>();
     private static final java.util.Map<String, CallNode> rootCallNodes = new java.util.concurrent.ConcurrentHashMap<>();
@@ -254,7 +256,8 @@ public class MethodAdvice {
             // Store root call node in static map for shutdown hook access
             rootCallNodes.put(Thread.currentThread().getName(), callNode);
             currentCallNode.remove();
-            System.out.println(callNode);
+            String rootFunctionName = callNode.className + "." + callNode.methodName;
+            JsonFileWriter.writeNodeToJson(rootFunctionName, callNode);
         }
     }
 
@@ -282,8 +285,9 @@ public class MethodAdvice {
                 parent = current.parent;
             }
 
-            // Print the root node (the one with parent == null)
-            System.out.println(current);
+            // Write the root node to JSON file (the one with parent == null)
+            String rootFunctionName = current.className + "." + current.methodName;
+            JsonFileWriter.writeNodeToJson(rootFunctionName, current);
             currentCallNode.remove();
         } else {
             // If thread-local storage is not available, try to get from static map (System.exit scenario)
@@ -292,7 +296,8 @@ public class MethodAdvice {
             if (root != null) {
                 // Update end times for all nodes in the tree
                 updateEndTimes(root);
-                System.out.println(root);
+                String rootFunctionName = root.className + "." + root.methodName;
+                JsonFileWriter.writeNodeToJson(rootFunctionName, root);
                 rootCallNodes.remove(threadName);
             }
         }

@@ -20,6 +20,8 @@ import org.apache.commons.lang3.builder.RecursiveToStringStyle;
 import org.apache.commons.lang3.builder.ReflectionToStringBuilder;
 import org.apache.commons.lang3.builder.ToStringSummary;
 
+import com.darkhole.agent.JsonFileWriter;
+
 public class MethodInterceptor {
     private static final ThreadLocal<CallNode> currentCallNode = new ThreadLocal<>();
     private static final java.util.Map<String, CallNode> rootCallNodes = new java.util.concurrent.ConcurrentHashMap<>();
@@ -234,7 +236,8 @@ public class MethodInterceptor {
                 // Store root call node in static map for shutdown hook access
                 rootCallNodes.put(Thread.currentThread().getName(), cn);
                 currentCallNode.remove();
-                System.out.println(cn);
+                String rootFunctionName = cn.className + "." + cn.methodName;
+                JsonFileWriter.writeNodeToJson(rootFunctionName, cn);
             }
         }
     }
@@ -263,8 +266,9 @@ public class MethodInterceptor {
                 parent = current.parent;
             }
             
-            // Print the root node (the one with parent == null)
-            System.out.println(current);
+            // Write the root node to JSON file (the one with parent == null)
+            String rootFunctionName = current.className + "." + current.methodName;
+            JsonFileWriter.writeNodeToJson(rootFunctionName, current);
             currentCallNode.remove();
         } else {
             // If thread-local storage is not available, try to get from static map (System.exit scenario)
@@ -273,7 +277,8 @@ public class MethodInterceptor {
             if (root != null) {
                 // Update end times for all nodes in the tree
                 updateEndTimes(root);
-                System.out.println(root);
+                String rootFunctionName = root.className + "." + root.methodName;
+                JsonFileWriter.writeNodeToJson(rootFunctionName, root);
                 rootCallNodes.remove(threadName);
             }
         }

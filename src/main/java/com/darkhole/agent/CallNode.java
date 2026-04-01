@@ -1,6 +1,8 @@
 package com.darkhole.agent;
 
 import java.util.List;
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
 
 public class CallNode {
     String className;
@@ -15,7 +17,7 @@ public class CallNode {
     String resultType;
     String result;
     List<CallNode> children;
-    CallNode parent;
+    transient CallNode parent;
 
     private void buildString(StringBuilder sb, int level) {
         String padding = "  ".repeat(level);
@@ -53,5 +55,13 @@ public class CallNode {
         StringBuilder sb = new StringBuilder();
         buildString(sb, 0);
         return sb.toString();
+    }
+    
+    public String toJson() {
+        Gson gson = new GsonBuilder()
+                .setPrettyPrinting()
+                .excludeFieldsWithModifiers(java.lang.reflect.Modifier.TRANSIENT)
+                .create();
+        return gson.toJson(this);
     }
 }

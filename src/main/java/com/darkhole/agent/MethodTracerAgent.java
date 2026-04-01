@@ -82,8 +82,8 @@ public class MethodTracerAgent {
                         // System.err.println("[AGENT] • Complete: " + typeName);
                     }
                 })
-                .type(ElementMatchers.nameStartsWith("com.example.mathutils"))
-                // .type(ElementMatchers.nameStartsWith("com.darkhole.app"))
+                .type(ElementMatchers.nameStartsWith("com.darkhole.app"))
+                // .type(ElementMatchers.nameStartsWith("com.example.mathutils"))
                 .transform((builder, type, classLoader, module, protection) -> builder
                         .method(ElementMatchers.any())
                         .intercept(net.bytebuddy.implementation.MethodDelegation
