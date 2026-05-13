@@ -1,7 +1,6 @@
 package com.darkhole.agent;
 
 import net.bytebuddy.asm.Advice;
-import net.bytebuddy.implementation.bind.annotation.*;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -11,7 +10,6 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.Callable;
 import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.ArraySorter;
@@ -20,8 +18,6 @@ import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.builder.RecursiveToStringStyle;
 import org.apache.commons.lang3.builder.ReflectionToStringBuilder;
 import org.apache.commons.lang3.builder.ToStringSummary;
-
-import com.darkhole.agent.JsonFileWriter;
 
 public class MethodAdvice {
     private static final ThreadLocal<CallNode> currentCallNode = new ThreadLocal<>();
@@ -149,7 +145,7 @@ public class MethodAdvice {
         }
 
         if (o instanceof List) {
-            return "[" + ((List) o).stream().map(MethodAdvice::toDebugString).collect(Collectors.joining(", "))
+            return "[" + ((List<?>) o).stream().map(MethodAdvice::toDebugString).collect(Collectors.joining(", "))
                     + "]";
         }
 

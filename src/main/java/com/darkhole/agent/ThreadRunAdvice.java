@@ -14,6 +14,7 @@ public class ThreadRunAdvice {
         // System.err.println("[AGENT] >>> Thread.run() exited");
         try {
             MethodInterceptor.shutdown();
+            // MethodAdvice.shutdown();
         } catch(Throwable e) {
             // System.err.println("[AGENT] Error handling shutdown");
         }

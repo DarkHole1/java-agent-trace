@@ -4,6 +4,7 @@ import net.bytebuddy.implementation.bind.annotation.*;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -18,17 +19,26 @@ import org.apache.commons.lang3.ClassUtils;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.builder.RecursiveToStringStyle;
 import org.apache.commons.lang3.builder.ReflectionToStringBuilder;
+import org.apache.commons.lang3.builder.ToStringStyle;
 import org.apache.commons.lang3.builder.ToStringSummary;
 
-import com.darkhole.agent.JsonFileWriter;
-
 public class MethodInterceptor {
+    private static final int MAX_CALL_DEPTH = 15;
+    private static final int MAX_CALLS_COUNT = 2000;
     private static final ThreadLocal<CallNode> currentCallNode = new ThreadLocal<>();
     private static final java.util.Map<String, CallNode> rootCallNodes = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final ThreadLocal<Long> currentCallDepth = new ThreadLocal<>();
+    private static final ThreadLocal<Long> currentCallCount = new ThreadLocal<>();
+
+    private static boolean isSystemClass(String className) {
+        return className.startsWith("sun") ||
+                className.startsWith("com.sun") ||
+                className.startsWith("java.awt");
+    }
 
     private static class MyToStringStyle extends RecursiveToStringStyle {
         private int depth = 1;
-        final static int MAX_DEPTH = 3;
+        final static int MAX_DEPTH = 2;
 
         @Override
         protected void appendInternal(final StringBuffer buffer, final String fieldName, final Object value,
@@ -113,6 +123,8 @@ public class MethodInterceptor {
                 } else {
                     appendSummary(buffer, fieldName, value);
                 }
+            } catch (Exception e) {
+                // System.err.println("[AGENT] Exception during stringify: " + e.getMessage());
             } finally {
                 if (value != null) {
                     getRegistry().remove(value);
@@ -126,7 +138,7 @@ public class MethodInterceptor {
                     !String.class.equals(value.getClass()) &&
                     accept(value.getClass())) {
                 this.depth++;
-                buffer.append(ReflectionToStringBuilder.toString(value, this));
+                buffer.append(new MyReflectionToStringBuilder(value, this).toString());
                 this.depth--;
             } else {
                 super.appendDetail(buffer, fieldName, value);
@@ -134,56 +146,102 @@ public class MethodInterceptor {
         }
     }
 
-    private static String toDebugString(Object o) {
-        if (o == null) {
-            return "null";
+    private static class MyReflectionToStringBuilder extends ReflectionToStringBuilder {
+        public MyReflectionToStringBuilder(final Object object, final ToStringStyle style) {
+            super(object, style);
         }
 
-        if (ClassUtils.isPrimitiveWrapper(o.getClass())) {
-            return o.toString();
-        }
-
-        if (o instanceof String) {
-            return "\"" + o.toString() + "\"";
-        }
-
-        if (o instanceof List) {
-            return "[" + ((List) o).stream().map(MethodInterceptor::toDebugString).collect(Collectors.joining(", "))
-                    + "]";
-        }
-
-        var builder = new ReflectionToStringBuilder(o, new MyToStringStyle()) {
-            @Override
-            protected void appendFieldsIn(final Class<?> clazz) {
-                if (clazz.isArray()) {
-                    reflectionAppendArray(getObject());
-                    return;
-                }
-                final Field[] fields = ArraySorter.sort(clazz.getFields(), Comparator.comparing(Field::getName));
-                for (final Field field : fields) {
-                    final String fieldName = field.getName();
-                    if (accept(field)) {
-                        try {
-                            final Object fieldValue = getValue(field);
-                            this.append(fieldName, fieldValue, !field.isAnnotationPresent(ToStringSummary.class));
-                        } catch (final IllegalAccessException e) {
-                            throw new IllegalStateException(e);
-                        }
+        @Override
+        protected void appendFieldsIn(final Class<?> clazz) {
+            if (clazz.isArray()) {
+                reflectionAppendArray(getObject());
+                return;
+            }
+            final Field[] fields = ArraySorter.sort(clazz.getFields(), Comparator.comparing(Field::getName));
+            for (final Field field : fields) {
+                final String fieldName = field.getName();
+                if (accept(field)) {
+                    try {
+                        final Object fieldValue = getValue(field);
+                        this.append(fieldName, fieldValue,
+                                !field.isAnnotationPresent(ToStringSummary.class));
+                    } catch (final IllegalAccessException e) {
+                        this.append(fieldName, "...", !field.isAnnotationPresent(ToStringSummary.class));
+                        // throw new IllegalStateException(e);
                     }
                 }
             }
-        };
+        }
 
-        return builder.toString();
+        @Override
+        protected boolean accept(Field field) {
+            String className = field.getDeclaringClass().getName();
+            // String name = field.getType().getName();
+            int modifiers = field.getModifiers();
+
+            if (isSystemClass(className)
+                    && (Modifier.isPrivate(modifiers) || Modifier.isProtected(modifiers))) {
+                return false;
+            }
+
+            return super.accept(field);
+        }
+    }
+
+    private static String toDebugString(Object o) {
+        try {
+            if (o == null) {
+                return "null";
+            }
+
+            if (ClassUtils.isPrimitiveWrapper(o.getClass())) {
+                return o.toString();
+            }
+
+            if (o instanceof String) {
+                return "\"" + o.toString() + "\"";
+            }
+
+            if (o instanceof List) {
+                return "["
+                        + ((List<?>) o).stream().map(MethodInterceptor::toDebugString).collect(Collectors.joining(", "))
+                        + "]";
+            }
+
+            var builder = new MyReflectionToStringBuilder(o, new MyToStringStyle());
+            return builder.toString();
+        } catch (Exception e) {
+            return "???";
+        }
     }
 
     @RuntimeType
     public static Object intercept(
             @Origin Method method,
             @AllArguments Object[] args,
-            @SuperCall Callable<Object> callable) throws Exception {
-        // System.out.println("[AGENT] Intercepted method " + method.getDeclaringClass().getName() + ":" + method.getName());
+            @SuperCall Callable<Object> callable,
+            @Origin Class<?> clazz) throws Exception {
         CallNode prevCallNode = currentCallNode.get();
+        long callDepth = 1;
+        long callCount = 1;
+
+        if (prevCallNode != null) {
+            callDepth = currentCallDepth.get() + 1;
+            callCount = currentCallCount.get() + 1;
+        }
+
+        if (callCount > MAX_CALLS_COUNT || callDepth > MAX_CALL_DEPTH) {
+            // System.out.println("[AGENT] Limit reached in method " +
+            // clazz.getName() + ":" + method.getName());
+            return callable.call();
+        }
+
+        // System.out.println("[AGENT] Intercepted method " +
+        // clazz.getName() + ":" + method.getName() + "(cd=" + callDepth + " cc=" +
+        // callCount + ")");
+
+        currentCallCount.set(callCount);
+        currentCallDepth.set(callDepth);
 
         StackWalker.StackFrame caller = StackWalker
                 .getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE)
@@ -194,7 +252,7 @@ public class MethodInterceptor {
 
         CallNode cn = new CallNode();
 
-        cn.className = method.getDeclaringClass().getName();
+        cn.className = clazz.getName();
         cn.methodName = method.getName();
         cn.arguments = Arrays.stream(args)
                 .map(MethodInterceptor::toDebugString)
@@ -217,11 +275,7 @@ public class MethodInterceptor {
         try {
             cn.startTick = System.nanoTime();
             Object result = callable.call();
-            if (result != null) {
-                cn.result = toDebugString(result);
-            } else {
-                cn.result = "null";
-            }
+            cn.result = toDebugString(result);
             return result;
         } catch (Throwable e) {
             cn.hasThrownException = true;
@@ -232,11 +286,16 @@ public class MethodInterceptor {
             if (cn.parent != null) {
                 cn.parent.children.add(cn);
                 currentCallNode.set(cn.parent);
+                currentCallDepth.set(callDepth - 1);
             } else {
                 // Store root call node in static map for shutdown hook access
                 rootCallNodes.put(Thread.currentThread().getName(), cn);
                 currentCallNode.remove();
-                String rootFunctionName = cn.className + "." + cn.methodName;
+                currentCallCount.remove();
+                currentCallDepth.remove();
+                // System.err.println("[AGENT] Dumping graph at " +
+                // clazz.getName() + ":" + method.getName());
+                String rootFunctionName = cn.className + ":" + cn.methodName;
                 JsonFileWriter.writeNodeToJson(rootFunctionName, cn);
             }
         }
@@ -245,45 +304,39 @@ public class MethodInterceptor {
     public static void shutdown() {
         // System.out.println("[AGENT] Exiting");
         CallNode current = currentCallNode.get();
-        
-        // If thread-local storage is available, use it (normal thread exit)
+
         if (current != null) {
             if (current.endTick == 0) {
                 current.endTick = System.nanoTime();
             }
-            
-            // Traverse up through all parents and add them to the child list
+
             CallNode parent = current.parent;
             while (parent != null) {
                 if (parent.endTick == 0) {
                     parent.endTick = System.nanoTime();
                 }
-                // Add current node to parent's children if not already present
                 if (!parent.children.contains(current)) {
                     parent.children.add(current);
                 }
                 current = parent;
                 parent = current.parent;
             }
-            
-            // Write the root node to JSON file (the one with parent == null)
-            String rootFunctionName = current.className + "." + current.methodName;
+
+            String rootFunctionName = current.className + ":" + current.methodName;
             JsonFileWriter.writeNodeToJson(rootFunctionName, current);
             currentCallNode.remove();
         } else {
-            // If thread-local storage is not available, try to get from static map (System.exit scenario)
             String threadName = Thread.currentThread().getName();
             CallNode root = rootCallNodes.get(threadName);
             if (root != null) {
-                // Update end times for all nodes in the tree
                 updateEndTimes(root);
-                String rootFunctionName = root.className + "." + root.methodName;
+                String rootFunctionName = root.className + ":" + root.methodName;
                 JsonFileWriter.writeNodeToJson(rootFunctionName, root);
                 rootCallNodes.remove(threadName);
             }
         }
     }
-    
+
     private static void updateEndTimes(CallNode node) {
         if (node.endTick == 0) {
             node.endTick = System.nanoTime();
