@@ -26,7 +26,6 @@ public class MethodInterceptor {
     private static final int MAX_CALL_DEPTH = 15;
     private static final int MAX_CALLS_COUNT = 2000;
     private static final ThreadLocal<CallNode> currentCallNode = new ThreadLocal<>();
-    private static final java.util.Map<String, CallNode> rootCallNodes = new java.util.concurrent.ConcurrentHashMap<>();
     private static final ThreadLocal<Long> currentCallDepth = new ThreadLocal<>();
     private static final ThreadLocal<Long> currentCallCount = new ThreadLocal<>();
 
@@ -288,8 +287,6 @@ public class MethodInterceptor {
                 currentCallNode.set(cn.parent);
                 currentCallDepth.set(callDepth - 1);
             } else {
-                // Store root call node in static map for shutdown hook access
-                rootCallNodes.put(Thread.currentThread().getName(), cn);
                 currentCallNode.remove();
                 currentCallCount.remove();
                 currentCallDepth.remove();
@@ -325,15 +322,6 @@ public class MethodInterceptor {
             String rootFunctionName = current.className + ":" + current.methodName;
             JsonFileWriter.writeNodeToJson(rootFunctionName, current);
             currentCallNode.remove();
-        } else {
-            String threadName = Thread.currentThread().getName();
-            CallNode root = rootCallNodes.get(threadName);
-            if (root != null) {
-                updateEndTimes(root);
-                String rootFunctionName = root.className + ":" + root.methodName;
-                JsonFileWriter.writeNodeToJson(rootFunctionName, root);
-                rootCallNodes.remove(threadName);
-            }
         }
     }
 
